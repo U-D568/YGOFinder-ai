@@ -1,0 +1,8 @@
+# The namespace is created by hand (see README.md) and deliberately not listed here:
+# otherwise `kubectl delete -k` would delete it together with the database volumes.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ygofinder
+resources:
+  - mysql.yaml
+  - chroma.yaml

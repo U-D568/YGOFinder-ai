@@ -203,12 +203,9 @@ runs
 test/
 embedding/weights/epoch*
 
-!weights/embedding.h5
-!weights/yolov8n_detector.pt
-!weights/matrix.npy
-!datasets/card_data.csv
-!datasets/train.csv
-!datasets/valid.csv
-!datasets/test.csv
-!datasets/card_id_list.pickle
-*.pt
+# ai: training outputs and downloaded images (CSVs and reference weights stay tracked)
+ai/runs/
+ai/datasets/images/
+ai/datasets/card_images_small/
+ai/datasets/detector_dataset/
+*.part
