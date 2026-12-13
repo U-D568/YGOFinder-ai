@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "card-db"
+version = "0.1.0"
+description = "YGOFinder MySQL tables shared by the backend and the workers"
+requires-python = ">=3.10"
+dependencies = [
+    "SQLAlchemy~=2.0",
+    "PyMySQL~=1.1",
+    "cryptography>=44", # MySQL 8.4 기본 인증(caching_sha2_password)에 필요
+]
+
+[tool.setuptools]
+packages = ["card_db"]
