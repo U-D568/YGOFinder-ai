@@ -1,5 +1,3 @@
-"""Embed new cards and save the vectors to Chroma, then exit. See README.md."""
-
 import os
 
 import chromadb
