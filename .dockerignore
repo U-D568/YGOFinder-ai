@@ -1,0 +1,9 @@
+.git
+**/.env
+**/__pycache__
+**/*.egg-info
+**/build
+**/node_modules
+**/*.log
+ai/datasets
+ai/runs
