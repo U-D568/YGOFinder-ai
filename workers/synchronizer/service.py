@@ -5,6 +5,7 @@ from dataclasses import asdict
 from sqlalchemy.orm import Session
 
 from card_db import Card, CardText
+from images import CardImageBucket, CardImageDownloader
 from repository import CardRepository, CardTextRepository
 from structs import CardRow, CardTextRow
 
@@ -31,6 +32,28 @@ class CardSyncService:
             text_rows = [row for row in text_rows if row.konami_id in konami_ids]
             check_row_count("card_texts", len(text_rows), self.texts.count())
             self._save_texts(text_rows)
+
+    def sync_card_images(self, name: str, downloader: CardImageDownloader, bucket: CardImageBucket):
+        """Upload the image of every stored card that has none in the bucket (name: for the log).
+        Each image is uploaded at once, so an interrupted run continues where it stopped."""
+        with self.session.begin():
+            card_ids = set(self.cards.find_konami_ids())  # {id: konami_id}: the keys are cards.id
+        missing = sorted(card_ids - bucket.stored_ids())
+        print(f"{name}: {len(card_ids) - len(missing)} stored, {len(missing)} to upload")
+
+        uploaded, not_found = 0, []
+        for done, card_id in enumerate(missing, start=1):
+            data = downloader.download(card_id)
+            if data is None:
+                not_found.append(card_id)  # tried again next run
+            else:
+                bucket.upload(card_id, data)
+                uploaded += 1
+            if done % 500 == 0:
+                print(f"{name}: {done}/{len(missing)}")
+        print(f"{name}: {uploaded} uploaded, {len(not_found)} not found on ygoprodeck")
+        if not_found:
+            print(f"{name}: not found {not_found}")
 
     def _delete_reused_ids(self, card_rows):
         """Delete cards whose id now belongs to another card, so that the id can be saved multiple times."""
