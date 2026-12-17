@@ -1,0 +1,11 @@
+{
+  "name": "ygofinder-extension",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "node copy-lib.mjs"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1"
+  }
+}

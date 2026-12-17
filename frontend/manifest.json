@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "YGOFinder",
+  "version": "0.1.0",
+  "description": "유희왕 카드 이미지를 드래그해 카드 정보를 찾아줍니다.",
+  "permissions": [
+    "activeTab",
+    "contextMenus",
+    "scripting",
+    "sidePanel",
+    "storage"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "YGOFinder: 카드 영역 선택"
+  },
+  "side_panel": {
+    "default_path": "sidepanel.html"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

@@ -1,0 +1,21 @@
+[hidden] { display: none !important; } /* display set below must not show hidden elements */
+body { margin: 0; padding: 12px; font: 14px/1.5 system-ui, sans-serif; color: #1f1f1f; }
+#status { color: #555; }
+#card-image { display: block; width: 100%; max-width: 268px; aspect-ratio: 268 / 391; margin: 0 auto 12px; }
+#status.error { color: #b3261e; }
+header { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+h1 { margin: 0; font-size: 18px; }
+h2 { margin: 12px 0 0; font-size: 13px; color: #555; }
+#summary { margin: 4px 0 12px; color: #555; }
+#effect, #pendulum-effect { white-space: pre-wrap; }
+#retry { width: 100%; margin-top: 12px; padding: 6px; }
+#candidates { display: grid; gap: 4px; margin-bottom: 12px; }
+#candidates button {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px;
+  border: 1px solid #ccc; border-radius: 6px; font: inherit; text-align: left; cursor: pointer;
+  /* the bar behind the name shows the similarity */
+  background: linear-gradient(to right, #dbe9ff var(--similarity), #fff var(--similarity));
+}
+#candidates button.selected { border-color: #1a73e8; font-weight: 600; }
+#candidates .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#candidates .similarity { color: #555; font-variant-numeric: tabular-nums; }
