@@ -1,3 +1,4 @@
+import argparse
 import os
 
 import chromadb
@@ -12,7 +13,18 @@ from repository import CardRepository, VectorRepository
 from service import CardEmbeddingService
 
 
+def parse_args():
+    p = argparse.ArgumentParser(description="Embed the cards of MySQL into Chroma.")
+    p.add_argument(
+        "--reembed",
+        action="store_true",
+        help="embed every card again, replacing the stored vectors (e.g. after a model update)",
+    )
+    return p.parse_args()
+
+
 def main():
+    args = parse_args()
     load_dotenv()
 
     # constants
@@ -34,7 +46,7 @@ def main():
             ImageStore(os.environ["IMAGE_DOWNLOAD_URL"], os.environ["IMAGE_DIR"]),
             Embedder(os.environ["MODEL_PATH"]),
         )
-        service.embed_missing_cards()
+        service.embed_cards(reembed=args.reembed)
 
 
 if __name__ == "__main__":
