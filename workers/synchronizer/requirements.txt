@@ -1,3 +1,4 @@
 /build/database  # card_db
 python-dotenv>=1.0,<2
 requests~=2.32
+boto3~=1.40  # Garage (S3)
