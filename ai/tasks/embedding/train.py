@@ -5,8 +5,13 @@ InfoNCE loss: the positive must find its anchor among all anchors and negatives 
 Negatives are random until --hard-select, then the closest other card in an embedding matrix
 that is refreshed every epoch.
 
+Positives are augmented: cropped (--crop-area of the image stays visible) and shrunk to
+--min-size ~ --max-size px, drawn on a log scale so every batch has small cards.
+--small-share of every batch is drawn only from --min-size ~ --small-size px.
+
 After every epoch the augmented valid cards are searched among all train + valid cards;
-best.pt is the epoch with the highest top-1 accuracy.
+best.pt is the epoch with the highest top-1 accuracy. Top-1 at each --eval-sizes size
+(with the same crop) is logged as well.
 
 Run from ai/:
 
@@ -52,8 +57,13 @@ def parse_args():
     p.add_argument("--loss", choices=("infonce", "contrastive"), default="infonce")
     p.add_argument("--temperature", type=float, default=0.07, help="infonce: lower = focus on the hardest negatives")
     p.add_argument("--margin", type=float, default=0.2, help="contrastive: distance to push negatives beyond")
-    p.add_argument("--min-ratio", type=float, default=0.1, help="pixelate: min downscale ratio")
-    p.add_argument("--max-ratio", type=float, default=0.4, help="pixelate: max downscale ratio")
+    p.add_argument("--min-size", type=int, default=20, help="pixelate: smallest size in px")
+    p.add_argument("--max-size", type=int, default=224, help="pixelate: largest size in px (input size = unchanged)")
+    p.add_argument("--small-share", type=float, default=0.3, help="pixelate: share of each batch drawn small only")
+    p.add_argument("--small-size", type=int, default=34, help="pixelate: largest size in px of that small share")
+    p.add_argument("--antialias-prob", type=float, default=0.5, help="pixelate: share shrunk smoothly")
+    p.add_argument("--crop-area", type=float, default=0.7, help="crop: smallest visible share of the image (1 = off)")
+    p.add_argument("--eval-sizes", default="27,56", help="extra valid top-1 at these fixed sizes in px")
     p.add_argument("--weights", help="initial model weights (.pt) to fine-tune from")
     p.add_argument("--resume", help="checkpoint (last.pt) to resume training from")
     p.add_argument("--no-pretrained", action="store_true", help="skip ImageNet weights for the backbone")
@@ -98,9 +108,20 @@ def main():
         pin_memory=device.type == "cuda",
         persistent_workers=args.num_workers > 0,
     )
-    augmentation = EmbeddingAugmentation(
-        min_ratio=args.min_ratio, max_ratio=args.max_ratio, input_shape=train_dataset.input_size
-    )
+    def make_augmentation(min_size, max_size):
+        return EmbeddingAugmentation(
+            size_range=(min_size, max_size),
+            crop_area=args.crop_area,
+            antialias_prob=args.antialias_prob,
+            small_share=args.small_share,
+            small_size=args.small_size,
+            input_shape=train_dataset.input_size,
+        )
+
+    augmentation = make_augmentation(args.min_size, args.max_size)
+    eval_augmentations = {"all": augmentation}
+    for size in (int(v) for v in args.eval_sizes.split(",") if v.strip()):
+        eval_augmentations[f"{size}px"] = make_augmentation(size, size)
 
     # model / optimizer
     model = EmbeddingModel(pretrained=not (args.no_pretrained or args.weights or args.resume))
@@ -183,21 +204,25 @@ def main():
 
         # validation: the fresh train embeddings are distractors here and the mining matrix of the next epoch
         train_matrix.update_matrix(autocast_dtype=amp_dtype)
-        accuracy = evaluate_retrieval(
+        results = evaluate_retrieval(
             model,
             valid_dataset,
-            augmentation,
+            eval_augmentations,
             train_matrix.matrix,
             num_workers=args.num_workers,
             autocast_dtype=amp_dtype,
             seed=args.seed,
         )
+        accuracy = results["all"]
 
         # logging
         epoch_time = time.time() - epoch_start
         report(f"epoch: {epoch} {datetime.now().strftime('%Y-%m-%dT %H:%M:%S')}")
         report(f"\ttrain loss: {train_loss:.6f} (lr {scheduler.get_last_lr()[0]:.2e}, {'hard' if use_hard else 'random'} negatives)")
         report(f"\tvalid top-1: {accuracy[1]:.2%}, top-5: {accuracy[5]:.2%}")
+        sized = [f"{name} {acc[1]:.2%}" for name, acc in results.items() if name != "all"]
+        if sized:
+            report(f"\tvalid top-1 by size: {', '.join(sized)}")
         report(f"\tprocessing time: {int(epoch_time) // 60}m {epoch_time % 60:.3f}s")
 
         # best.pt: model weights only / last.pt: full checkpoint for --resume

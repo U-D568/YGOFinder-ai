@@ -20,12 +20,14 @@ def topk_accuracy(queries, gallery, targets, ks=(1, 5), chunk_size=1024):
 
 @torch.no_grad()
 def evaluate_retrieval(
-    model, dataset, augmentation, distractors, ks=(1, 5), batch_size=64, num_workers=4, autocast_dtype=None, seed=0
+    model, dataset, augmentations, distractors, ks=(1, 5), batch_size=64, num_workers=4, autocast_dtype=None, seed=0
 ):
     """Search an augmented (low quality) version of every card in dataset among clean cards.
 
+    augmentations: {name: augmentation}; each makes its own set of queries.
     The gallery is the clean cards of dataset plus distractors, (M, D) embeddings of other
-    cards made by the same model. The augmentation is seeded, so every call uses the same queries.
+    cards made by the same model. The augmentations are seeded, so every call uses the same queries.
+    Returns {name: {k: accuracy}}.
     """
     device = distractors.device
     loader = DataLoader(
@@ -37,16 +39,17 @@ def evaluate_retrieval(
     )
     was_training = model.training
     model.eval()
-    clean, queries = [], []
+    clean, queries = [], {name: [] for name in augmentations}
     with torch.random.fork_rng(devices=[device] if device.type == "cuda" else []):
         torch.manual_seed(seed)
         for images, _ in loader:
             images = images.to(device, non_blocking=True)
             with torch.autocast(device.type, dtype=autocast_dtype, enabled=autocast_dtype is not None):
                 clean.append(model(images))
-                queries.append(model(augmentation(images)))
+                for name, augmentation in augmentations.items():
+                    queries[name].append(model(augmentation(images)))
     model.train(was_training)
 
     gallery = torch.cat([*clean, distractors])
     targets = torch.arange(len(dataset), device=device)
-    return topk_accuracy(torch.cat(queries), gallery, targets, ks)
+    return {name: topk_accuracy(torch.cat(q), gallery, targets, ks) for name, q in queries.items()}

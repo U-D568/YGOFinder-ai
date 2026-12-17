@@ -1,3 +1,0 @@
-# Only for ai/legacy_tf and the TF teacher used by distillation.
-# TF 2.15 needs Python <= 3.11.
-tensorflow==2.15.0
