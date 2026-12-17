@@ -47,6 +47,7 @@ class SearchResultResponse(BaseModel):
 
     similarity: float  # cosine similarity of the illustrations: 1 is identical, not a probability
     card: CardResponse
+    image_url: str  # whole card image of the card; 404 if not uploaded yet
 
 
 class SearchResponse(BaseModel):

@@ -21,6 +21,7 @@ async def lifespan(app: FastAPI):
     chroma_client = chromadb.HttpClient(os.environ["CHROMA_HOST"], int(os.environ["CHROMA_PORT"]))
     app.state.vector_repo = VectorRepository(chroma_client, os.environ["CHROMA_COLLECTION"])
     app.state.engine = create_engine(database_url(), pool_pre_ping=True)  # reconnect if MySQL restarted
+    app.state.card_image_url = os.environ["CARD_IMAGE_URL"]
     yield
     app.state.engine.dispose()
 
@@ -31,7 +32,9 @@ app = FastAPI(title="YGOFinder", lifespan=lifespan)
 def get_search_service(request: Request):
     """A service with its own database session for each request."""
     with Session(request.app.state.engine) as session:
-        yield CardSearchService(CardRepository(session), request.app.state.vector_repo)
+        yield CardSearchService(
+            CardRepository(session), request.app.state.vector_repo, request.app.state.card_image_url
+        )
 
 
 @app.post("/cards/search", response_model=SearchResponse)
