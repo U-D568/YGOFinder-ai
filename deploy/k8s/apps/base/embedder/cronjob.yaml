@@ -34,7 +34,7 @@ spec:
                       name: mysql-secret
                       key: password
                 - name: MODEL_PATH
-                  value: best.pt
+                  value: weights/best.pt
                 - name: IMAGE_DIR
                   value: /images
               resources:
