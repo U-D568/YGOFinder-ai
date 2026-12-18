@@ -209,3 +209,4 @@ ai/datasets/images/
 ai/datasets/card_images_small/
 ai/datasets/detector_dataset/
 *.part
+ai/datasets/*
