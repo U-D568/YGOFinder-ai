@@ -43,7 +43,7 @@ def main():
         service = CardEmbeddingService(
             card_repo,
             vector_repo,
-            ImageStore(os.environ["IMAGE_DOWNLOAD_URL"], os.environ["IMAGE_DIR"]),
+            ImageStore(os.environ["CROP_IMAGE_URL"], os.environ["IMAGE_DIR"]),
             Embedder(os.environ["MODEL_PATH"]),
         )
         service.embed_cards(reembed=args.reembed)

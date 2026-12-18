@@ -1,6 +1,6 @@
 """Download the cropped illustration of every card into ai/datasets/images/{id}.jpg.
 
-Card ids come from CARD_LIST_URL and images from IMAGE_DOWNLOAD_URL (both in ai/.env).
+Card ids come from CARD_LIST_URL and images from CROP_IMAGE_URL (both in ai/.env).
 Images that already exist are skipped, so run it again to resume or to fetch new cards.
 
 Run from the repository root:

@@ -7,12 +7,12 @@ import dotenv
 
 from paths import CARD_IMAGE_DIR as IMAGE_DIR, ENV_FILE
 
-URL_ENV_KEY = "IMAGE_DOWNLOAD_URL"
+URL_ENV_KEY = "CROP_IMAGE_URL"
 USER_AGENT = "Mozilla/5.0 (compatible; card-image-downloader/1.0)"
 
 
 def get_base_url() -> str:
-    """IMAGE_DOWNLOAD_URL from the environment, falling back to the project's .env."""
+    """CROP_IMAGE_URL from the environment, falling back to the project's .env."""
     url = os.environ.get(URL_ENV_KEY) or dotenv.dotenv_values(ENV_FILE).get(URL_ENV_KEY)
     if not url:
         raise KeyError(f"{URL_ENV_KEY} is not set (environment or {ENV_FILE})")
