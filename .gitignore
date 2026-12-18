@@ -210,3 +210,4 @@ ai/datasets/card_images_small/
 ai/datasets/detector_dataset/
 *.part
 ai/datasets/*
+workers/embedder/weights/*.pt
