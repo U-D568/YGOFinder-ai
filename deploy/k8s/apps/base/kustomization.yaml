@@ -1,0 +1,38 @@
+# Apps built from this repository. Needs ../../infra (MySQL, Chroma), Garage and the Secrets in ../../README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: ygofinder
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: ygofinder
+resources:
+  - backend/deployment.yaml
+  - backend/service.yaml
+  - backend/ingress.yaml
+  - migrator/job.yaml
+  - synchronizer/cronjob.yaml
+  - embedder/cronjob.yaml
+  - embedder/pvc.yaml
+configMapGenerator:
+  # shared by every app; the name gets a hash suffix, so changing a value restarts the backend
+  - name: ygofinder-config
+    literals:
+      - DB_HOST=mysql
+      - DB_PORT=3306
+      - DB_NAME=ygofinder
+      - DB_USER=ygofinder
+      - CHROMA_HOST=chroma
+      - CHROMA_PORT=8000
+      - CHROMA_COLLECTION=cards_v1 # embedder and backend: change both together with the model
+      - S3_ENDPOINT=http://garage.garage.svc.cluster.local:3900
+      - S3_BUCKET=card-images
+      - CARD_IMAGE_URL=http://card-images.web.localhost/small/
+  - name: worker-config
+    literals:
+      - CROP_IMAGE_URL=https://images.ygoprodeck.com/images/cards_cropped/
+      - YGOPRODECK_URL=https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes
+      - YAML_YUGI_URL=https://dawnbrandbots.github.io/yaml-yugi/cards.json
+      - CARD_IMAGE_URL=https://images.ygoprodeck.com/images/cards_small/
+      - CARD_IMAGE_PREFIX=small/
+      - CROPPED_IMAGE_URL=https://images.ygoprodeck.com/images/cards_cropped/
+      - CROPPED_IMAGE_PREFIX=crop/

@@ -1,0 +1,36 @@
+garage:
+  singleNode: true # one node, layout set automatically, replication_factor = 1
+  replicationFactor: "1"
+  dbEngine: "lmdb"
+  s3:
+    api:
+      region: "garage"
+    web:
+      # a bucket made public with `bucket website --allow` is served at <bucket><rootDomain>
+      rootDomain: ".web.localhost"
+
+persistence:
+  meta:
+    storageClass: local-path
+    size: 1Gi
+  data:
+    storageClass: local-path
+    size: 10Gi
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 1Gi
+
+ingress:
+  s3:
+    web:
+      enabled: true
+      className: traefik
+      hosts:
+        - host: "*.web.localhost"
+          paths:
+            - path: /
+              pathType: Prefix

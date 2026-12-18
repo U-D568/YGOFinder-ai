@@ -1,0 +1,172 @@
+name: ygofinder
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ygofinder
+      MYSQL_USER: ygofinder
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?deploy/.env 파일에 설정하세요}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?deploy/.env 파일에 설정하세요}
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", 'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h127.0.0.1 -u"$$MYSQL_USER" -e "SELECT 1" "$$MYSQL_DATABASE"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 300s
+
+  migrator:
+    image: ygofinder-migrator
+    build:
+      context: ..
+      dockerfile: workers/migrator/Dockerfile
+    restart: "no"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ygofinder
+      DB_USER: ygofinder
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  synchronizer:
+    image: ygofinder-synchronizer
+    build:
+      context: ..
+      dockerfile: workers/synchronizer/Dockerfile
+    profiles: ["sync"]
+    restart: "no"
+    env_file: ../workers/synchronizer/.env
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ygofinder
+      DB_USER: ygofinder
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      S3_ENDPOINT: http://garage:3900
+      AWS_ACCESS_KEY_ID: ${GARAGE_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${GARAGE_SECRET_KEY}
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      garage:
+        condition: service_healthy
+
+  chroma:
+    image: chromadb/chroma:1.5.9
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${CHROMA_PORT:-8000}:8000"
+    volumes:
+      - chroma-data:/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/127.0.0.1/8000"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  garage:
+    image: dxflrs/garage:v2.6.0
+    restart: unless-stopped
+    command: ["/garage", "server", "--single-node", "--default-bucket"]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:?deploy/.env 파일에 설정하세요}
+      GARAGE_DEFAULT_ACCESS_KEY: ${GARAGE_ACCESS_KEY:?deploy/.env 파일에 설정하세요}
+      GARAGE_DEFAULT_SECRET_KEY: ${GARAGE_SECRET_KEY:?deploy/.env 파일에 설정하세요}
+      GARAGE_ADMIN_TOKEN: ${GARAGE_ADMIN_TOKEN}
+      GARAGE_METRICS_TOKEN: ${GARAGE_METRICS_TOKEN}
+      GARAGE_DEFAULT_BUCKET: card-images
+    ports:
+      - "127.0.0.1:${GARAGE_S3_PORT:-3900}:3900"
+      - "127.0.0.1:${GARAGE_WEB_PORT:-3902}:3902"
+      - "127.0.0.1:${GARAGE_ADMIN_PORT:-3903}:3903"
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta
+      - garage-data:/var/lib/garage/data
+    healthcheck:
+      test: ["CMD", "/garage", "status"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  garage-init:
+    image: dxflrs/garage:v2.6.0
+    restart: "no"
+    network_mode: service:garage
+    command: ["/garage", "bucket", "website", "--allow", "card-images"]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET}
+    volumes:
+      - ./garage/garage.toml:/etc/garage.toml:ro
+      - garage-meta:/var/lib/garage/meta:ro
+    depends_on:
+      garage:
+        condition: service_healthy
+
+  # 새 카드를 임베딩해 Chroma에 저장하고 종료: docker compose run --rm embedder
+  embedder:
+    image: ygofinder-embedder
+    build:
+      context: ..
+      dockerfile: workers/embedder/Dockerfile
+    profiles: ["sync"] # docker compose up에서는 실행하지 않음
+    restart: "no"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ygofinder
+      DB_USER: ygofinder
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
+      CHROMA_COLLECTION: cards_v1 # 모델을 바꾸면 새 이름으로 변경
+      MODEL_PATH: best.pt
+      CROP_IMAGE_URL: https://images.ygoprodeck.com/images/cards_cropped/
+      IMAGE_DIR: /images
+    volumes:
+      - ../ai/datasets/images:/images # ai 학습 데이터와 공유: 있으면 재사용, 없으면 받아서 저장
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      chroma:
+        condition: service_healthy
+
+  backend:
+    image: ygofinder-backend
+    build:
+      context: ..
+      dockerfile: backend/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-8080}:8080"
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ygofinder
+      DB_USER: ygofinder
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+      CHROMA_HOST: chroma
+      CHROMA_PORT: 8000
+      CHROMA_COLLECTION: cards_v1 # embedder와 같은 값
+      CARD_IMAGE_URL: ${CARD_IMAGE_URL:-http://card-images.web.localhost:3902/small/}
+    depends_on:
+      migrator:
+        condition: service_completed_successfully
+      chroma:
+        condition: service_healthy
+
+volumes:
+  mysql-data:
+  chroma-data:
+  garage-meta:
+  garage-data:

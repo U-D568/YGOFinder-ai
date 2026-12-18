@@ -1,0 +1,52 @@
+# Embeds the cards of MySQL that Chroma does not have yet. After the synchronizer has saved new cards:
+# its database steps take minutes, the images after them are not needed here.
+# Run it now: kubectl -n ygofinder create job --from=cronjob/embedder embedder-manual
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: embedder
+spec:
+  schedule: "0 0 1 * *"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          containers:
+            - name: embedder
+              image: ygofinder-embedder
+              imagePullPolicy: IfNotPresent
+              envFrom:
+                - configMapRef:
+                    name: ygofinder-config
+                - configMapRef:
+                    name: worker-config
+              env:
+                - name: DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: mysql-secret
+                      key: password
+                - name: MODEL_PATH
+                  value: best.pt
+                - name: IMAGE_DIR
+                  value: /images
+              resources:
+                requests:
+                  cpu: 500m
+                  memory: 1Gi
+                limits:
+                  memory: 3Gi
+              volumeMounts:
+                - name: images
+                  mountPath: /images
+          volumes:
+            - name: images
+              persistentVolumeClaim:
+                claimName: embedder-images

@@ -1,0 +1,52 @@
+# Copies cards from ygoprodeck and yaml-yugi to MySQL and card images to Garage, every night.
+# Run it now: kubectl -n ygofinder create job --from=cronjob/synchronizer synchronizer-manual
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: synchronizer
+spec:
+  schedule: "0 3 * * *"
+  timeZone: Asia/Seoul
+  concurrencyPolicy: Forbid # the first run uploads every image and takes about an hour
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          containers:
+            - name: synchronizer
+              image: ygofinder-synchronizer
+              imagePullPolicy: IfNotPresent
+              envFrom:
+                - configMapRef:
+                    name: ygofinder-config
+                - secretRef:
+                    name: garage-credentials
+              env:
+                - name: DB_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: mysql-secret
+                      key: password
+                - name: YGOPRODECK_URL
+                  value: https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes
+                - name: YAML_YUGI_URL
+                  value: https://dawnbrandbots.github.io/yaml-yugi/cards.json
+                - name: CARD_IMAGE_URL
+                  value: https://images.ygoprodeck.com/images/cards_small/
+                - name: CARD_IMAGE_PREFIX
+                  value: small/
+                - name: CROPPED_IMAGE_URL
+                  value: https://images.ygoprodeck.com/images/cards_cropped/
+                - name: CROPPED_IMAGE_PREFIX
+                  value: crop/
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 512Mi
+                limits:
+                  memory: 1Gi

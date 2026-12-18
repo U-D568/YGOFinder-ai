@@ -1,0 +1,33 @@
+# Applies the table changes not applied yet, then exits. Safe to run again.
+# A Job cannot be changed once created: it deletes itself after a while (ttl), so the next
+# `kubectl apply -k` creates and runs it again, e.g. with a new image after a model change.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: migrator
+spec:
+  backoffLimit: 3
+  ttlSecondsAfterFinished: 600
+  template:
+    spec:
+      restartPolicy: Never
+      enableServiceLinks: false
+      containers:
+        - name: migrator
+          image: ygofinder-migrator
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: ygofinder-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: password
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 256Mi
