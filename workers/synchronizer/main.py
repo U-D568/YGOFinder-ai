@@ -30,7 +30,7 @@ def main():
         # card image
         card_prefix = os.environ["CARD_IMAGE_PREFIX"]
         card_bucket = CardImageBucket(endpoint, bucket_name, card_prefix)
-        card_downloader = CardImageDownloader(os.environ["CARD_IMAGE_URL"])
+        card_downloader = CardImageDownloader(os.environ["CARD_IMAGE_SOURCE_URL"])
         service.sync_card_images("card image", card_downloader, card_bucket)
 
 

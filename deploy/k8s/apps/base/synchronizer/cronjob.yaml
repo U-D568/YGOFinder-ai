@@ -36,7 +36,7 @@ spec:
                   value: https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes
                 - name: YAML_YUGI_URL
                   value: https://dawnbrandbots.github.io/yaml-yugi/cards.json
-                - name: CARD_IMAGE_URL
+                - name: CARD_IMAGE_SOURCE_URL
                   value: https://images.ygoprodeck.com/images/cards_small/
                 - name: CARD_IMAGE_PREFIX
                   value: small/

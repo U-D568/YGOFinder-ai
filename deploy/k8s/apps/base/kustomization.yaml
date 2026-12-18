@@ -32,7 +32,7 @@ configMapGenerator:
       - CROP_IMAGE_URL=https://images.ygoprodeck.com/images/cards_cropped/
       - YGOPRODECK_URL=https://db.ygoprodeck.com/api/v7/cardinfo.php?misc=yes
       - YAML_YUGI_URL=https://dawnbrandbots.github.io/yaml-yugi/cards.json
-      - CARD_IMAGE_URL=https://images.ygoprodeck.com/images/cards_small/
+      - CARD_IMAGE_SOURCE_URL=https://images.ygoprodeck.com/images/cards_small/
       - CARD_IMAGE_PREFIX=small/
       - CROPPED_IMAGE_URL=https://images.ygoprodeck.com/images/cards_cropped/
       - CROPPED_IMAGE_PREFIX=crop/
